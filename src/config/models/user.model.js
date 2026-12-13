@@ -29,7 +29,7 @@ const userSchema = new mongoose.Schema({
         type:String,
         trim:true,
     },
-    refreshtokens:{
+    refreshtoken:{
         type:String
     }
 },{timestamps: true})
@@ -38,23 +38,23 @@ userSchema.pre("save",async function(){
     if(!this.isModified("password")){
         return;
     }
-    this.password=bcrypt.hash(this.password,10);
+    this.password= await bcrypt.hash(this.password,10);
 })
 
 userSchema.methods.isPassword=async function(pass){
     return await bcrypt.compare(pass,this.password);
 }
 
-userSchema.methods.createAccessTokens=function(){
-    return jwt.sign({username:this.username},process.env.ACCESS_KEY,{expiresIn:ACCESS_EX_TIME});
+userSchema.methods.createAccessToken=function(){
+    return jwt.sign({username:this.username},process.env.ACCESS_KEY,{expiresIn:process.env.ACCESS_EX_TIME});
 }
 
-userSchema.methods.createRefreshTokens=function(){
-    return jwt.sign({username:this.username},process.env.REFRESH_KEY,{expiresIn:REFRESH_EX_TIME});
+userSchema.methods.createRefreshToken=function(){
+    return jwt.sign({username:this.username},process.env.REFRESH_KEY,{expiresIn:process.env.REFRESH_EX_TIME});
 }
 
 userSchema.methods.checktoken=async function(token){
-    return await jwt.compare(token,process.REFRESH_KEY)
+    return await jwt.compare(token,process.env.REFRESH_KEY)
 }
 const User=mongoose.model("User",userSchema)
 export {User};
