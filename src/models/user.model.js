@@ -18,7 +18,8 @@ const userSchema = new mongoose.Schema({
         type:String,
         unique:true,
         require:true,
-        trim:true
+        trim:true,
+        match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email address']
     },
     phonenumber:{
         type:Number,
@@ -29,7 +30,7 @@ const userSchema = new mongoose.Schema({
         type:String,
         trim:true,
     },
-    refreshtoken:{
+    refreshToken:{
         type:String
     }
 },{timestamps: true})
@@ -53,7 +54,7 @@ userSchema.methods.createRefreshToken=function(){
     return jwt.sign({username:this.username},process.env.REFRESH_KEY,{expiresIn:process.env.REFRESH_EX_TIME});
 }
 
-userSchema.methods.checktoken=async function(token){
+userSchema.methods.checkToken=async function(token){
     return await jwt.compare(token,process.env.REFRESH_KEY)
 }
 const User=mongoose.model("User",userSchema)
