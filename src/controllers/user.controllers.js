@@ -1,6 +1,8 @@
 import { User } from "../models/user.model.js"
 import cookieParser from "cookie-parser";
 import { sendRegistrationEmail } from "../services/email.service.js";
+import { Blacklist } from "../models/blackList.model.js";
+
 const userCreation = async (req,res)=>{
     const {username,password,email,phonenumber,fullname} = req.body;
     await User.create({username,password,email,phonenumber,fullname});
@@ -13,7 +15,7 @@ const userLogin= async (req,res)=>{
     if(!user){
         return res.status(404).json({"message":"username not found!"})
     }
-    const p = user.isPassword(password)
+    const p = await user.isPassword(password)
     if(!p) return res.status(401).json({"message":"password incorrect"})
     user.refreshToken=user.createRefreshToken()
     const accessToken = user.createAccessToken()
@@ -43,5 +45,22 @@ const passwordupdate=async(req,res)=>{
     user.save();
     res.status(201).json({"message":"password changed"})
 }
+const userLogout=async(req,res)=>{
+    const data = req.cookies.data || req.headers.authorization?.split(" ")[1]
 
-export {userCreation,userLogin,passwordupdate}
+    if(!data){ return res.status(400).json({
+        message:"User logged out successfully"
+    })}
+
+    await Blacklist.create({
+        token:data.refreshToken
+    })
+
+    res.clearCookie("data")
+
+    res.status(200).json({
+        message:"User logged out successfully"
+    })
+}
+
+export {userCreation,userLogin,passwordupdate,userLogout}

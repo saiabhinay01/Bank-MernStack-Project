@@ -18,8 +18,7 @@ const userSchema = new mongoose.Schema({
         type:String,
         unique:true,
         require:true,
-        trim:true,
-        match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email address']
+        trim:true
     },
     phonenumber:{
         type:Number,
@@ -32,6 +31,12 @@ const userSchema = new mongoose.Schema({
     },
     refreshToken:{
         type:String
+    },
+    systemUser:{
+        type:Boolean,
+        default:false,
+        immutable:true,
+        select:false
     }
 },{timestamps: true})
 

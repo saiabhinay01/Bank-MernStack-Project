@@ -1,28 +1,63 @@
 import mongoose from 'mongoose'
-import {User} from './user.model.js'
+import { User } from './user.model.js'
+import { Ledger } from './ledger.models.js';
 
 const accountSchema = new mongoose.Schema({
-    user:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"User",
-        index:true,
-        required:[true,"Account must be associated"]
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        index: true,
+        required: [true, "Account must be associated"]
     },
-    status:{
-        type:String,
-        enum:{
-            values:["Active","Frozen","Closed"],
-            message:"Status can be either Active, Frozen or Closed"
+    status: {
+        type: String,
+        enum: {
+            values: ["Active", "Frozen", "Closed"],
+            message: "Status can be either Active, Frozen or Closed"
         },
-        default:"Active"
+        default: "Active"
     },
-    currency:{
-        type:String,
-        required:[true,"Currency is required for creating an account"],
-        default:"INR"
+    currency: {
+        type: String,
+        required: [true, "Currency is required for creating an account"],
+        default: "INR"
     }
-},{timestamp:true});
-accountSchema.index({user:1,status:1});
+}, { timestamp: true });
+accountSchema.index({ user: 1, status: 1 });
 
-
-export const Account = mongoose.model("Account",accountSchema);
+accountSchema.methods.getBalance = async function () {
+    const balanceData = await Ledger.aggregate([
+        { $match: { account: this._id } },
+        {
+            $group: {
+                _id: null,
+                totalDebit: {
+                    $sum: {
+                        $cond: [
+                            { $eq: ["$type", "DEBIT"] },
+                            "$amount",
+                            0
+                        ]
+                    }
+                },
+                totalCredit:{
+                    $sum: {
+                        $cond: [
+                            { $eq: ["$type", "CREDIT"] },
+                            "$amount",
+                            0
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            $project:{
+                _id:0,
+                balance:{$subtract:["$totalCredit","$totalDebit"]}
+            }
+        }
+    ])
+    return balanceData.length>0 ? balanceData[0].balance:0;
+}
+export const Account = mongoose.model("Account", accountSchema);
